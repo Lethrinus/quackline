@@ -43,5 +43,13 @@ not watch that use the same machine. With those, the real wait can be longer tha
 ## The duck
 
 `Drawing.swift` holds the birds as rows of letters, one letter for each dot. `Flock.swift` moves them
-with Core Animation in a clear window on the edge of the main one, or over the menu bar, where it lets
-every click through. The app itself wakes only every few seconds, to choose what they do next.
+with Core Animation in a clear window on the edge of the main one, or over the menu bar. macOS lets
+clicks through where a window is clear, so only the birds catch them; over the menu bar the ducklings
+have a second window that catches none. For the flight between the two places there is a third one,
+only as large as the way. The app itself wakes only every few seconds, to choose what they do next.
+
+## The window
+
+SwiftUI knows at once how large the window's new content will be. `Glide.swift` then takes the window
+there one picture of the display at a time, on the same curve that SwiftUI moves the content on, and
+the birds' window follows each step, so that the duck rides along.

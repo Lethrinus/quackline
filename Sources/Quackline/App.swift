@@ -18,6 +18,11 @@ final class BoardPanel: NSPanel {
     var item: NSStatusItem!
     var panel: NSPanel!
     var flock: Flock!
+    var glide: Glide!
+    /// The window grows to the left, so the duck must not go along with its left edge.
+    var isRightFixed = false
+    /// What the person asked for; the window is still visible while it fades out.
+    var isShown = false
     var timers: [Timer] = []
     var watching = Set<AnyCancellable>()
     var isAway = false
@@ -49,6 +54,8 @@ final class BoardPanel: NSPanel {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.delegate = self
         flock = Flock(board: panel)
+        flock.sent = { [weak self] in self?.sendDuck() }
+        glide = Glide { [weak self] in self?.place($0) }
 
         model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.changed() }.store(in: &watching)
         timers.append(.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } })
@@ -99,13 +106,15 @@ final class BoardPanel: NSPanel {
         fit()
     }
 
-    /// Follows the drawing's size; the corner nearest the screen's edge stays where it is.
+    /// Follows the drawing's size, smoothly; the corner nearest the screen's edge stays where it is.
     func fit(home: Bool = false) {
         guard let host = panel.contentView, let screen = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
         host.layoutSubtreeIfNeeded()
-        let size = host.intrinsicContentSize
-        guard size.width > 0 else { return }
-        let old = panel.frame
+        let ideal = host.intrinsicContentSize
+        guard ideal.width > 0 else { return }
+        // Whole points, as macOS rounds a window to them.
+        let size = NSSize(width: ideal.width.rounded(.up), height: ideal.height.rounded(.up))
+        let old = glide.goal ?? panel.frame
         var origin: NSPoint
         if home || old.width == 0 {
             let corner = home ? nil : UserDefaults.standard.array(forKey: "corner") as? [Double]
@@ -117,26 +126,65 @@ final class BoardPanel: NSPanel {
         origin.x = min(max(origin.x, screen.minX), screen.maxX - size.width)
         origin.y = min(max(origin.y, screen.minY), screen.maxY - size.height)
         let frame = NSRect(origin: origin, size: size)
-        if frame != old { panel.setFrame(frame, display: true); panel.invalidateShadow() }
-        flock.follow()
+        guard frame != old else { return flock.follow() }
+        isRightFixed = abs(frame.maxX - panel.frame.maxX) < 0.5
+        flock.make(room: size.width, moved: isRightFixed ? frame.minX - panel.frame.minX : 0)
+        // Not while the person may be dragging it: the two would pull against each other.
+        if isShown, panel.isVisible, !Motion.isStill, NSEvent.pressedMouseButtons == 0 { glide.go(from: panel.frame, to: frame, on: host) } else { glide.stop(); place(frame) }
     }
 
-    func windowDidMove(_ note: Notification) { UserDefaults.standard.set([panel.frame.maxX, panel.frame.minY], forKey: "corner") }
+    /// One step of the way there.
+    func place(_ frame: NSRect) {
+        let old = panel.frame
+        panel.setFrame(frame, display: true)
+        panel.invalidateShadow()
+        flock.follow(moved: isRightFixed ? panel.frame.minX - old.minX : 0)
+        if glide.goal == nil { flock.make(room: frame.width); keepCorner() }
+    }
+
+    func windowDidMove(_ note: Notification) { if glide.goal == nil { keepCorner() } }
+    func keepCorner() { UserDefaults.standard.set([panel.frame.maxX, panel.frame.minY], forKey: "corner") }
 
     func show(_ isShown: Bool) {
         UserDefaults.standard.set(isShown, forKey: "isShown")
-        guard isShown else { panel.orderOut(nil); if flock.place == .window { flock.settle() }; return }
+        (self.isShown, model.now) = (isShown, Date())
+        guard isShown else {
+            fade(to: 0) { [weak self] in
+                guard let self, !self.isShown else { return }
+                glide.finish()
+                panel.orderOut(nil)
+                if flock.place == .window { flock.settle() }
+            }
+            return
+        }
         let wasShown = panel.isVisible
-        model.now = Date()
         fit()
+        if !wasShown { panel.alphaValue = 0 }
         panel.orderFrontRegardless()
-        if !wasShown || flock.stage == nil { flock.settle() }
+        if flock.sky == nil, flock.stage == nil || (!wasShown && flock.place == .window) { flock.settle() }
+        fade(to: 1)
         if Date().timeIntervalSince(lastAsk) > 15 { lastAsk = .distantPast }
         tick()
     }
 
+    /// The window, and the duck on it.
+    func fade(to alpha: CGFloat, then: @escaping @MainActor () -> Void = {}) {
+        let windows = [panel, flock.place == .window ? flock.stage : nil].compactMap { $0 }
+        guard !Motion.isStill else { windows.forEach { $0.alphaValue = alpha }; return then() }
+        if alpha == 1 { windows.forEach { $0.alphaValue = panel.alphaValue } }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            windows.forEach { $0.animator().alphaValue = alpha }
+        } completionHandler: { MainActor.assumeIsolated { then() } }
+    }
+
     @objc func pressed() {
-        if NSApp.currentEvent?.type == .rightMouseUp { menu() } else { show(!panel.isVisible) }
+        if NSApp.currentEvent?.type == .rightMouseUp { menu() } else { show(!isShown) }
+    }
+
+    /// Two clicks on the duck: up to the menu bar, or back down to the window.
+    func sendDuck() {
+        if flock.place == .window { flock.place = .menuBar } else { show(true); flock.place = .window }
     }
 
     func menu() {
@@ -146,7 +194,7 @@ final class BoardPanel: NSPanel {
             row.target = self
             row.state = isOn ? .on : .off
         }
-        add(panel.isVisible ? "Hide Window" : "Show Window", #selector(toggleWindow))
+        add(isShown ? "Hide Window" : "Show Window", #selector(toggleWindow))
         add("Keep on Top", #selector(togglePin), model.isPinned)
         add("Small Window", #selector(toggleMini), model.isMini)
         add("Move to the Bottom Right", #selector(goHome))
@@ -164,12 +212,12 @@ final class BoardPanel: NSPanel {
         item.menu = nil
     }
 
-    @objc func toggleWindow() { show(!panel.isVisible) }
+    @objc func toggleWindow() { show(!isShown) }
     @objc func togglePin() { model.isPinned.toggle() }
     @objc func toggleMini() { model.isMini.toggle(); show(true) }
     @objc func goHome() { show(true); fit(home: true) }
     // A second click sends it away.
-    @objc func duckOnWindow() { flock.place = flock.place == .window ? .nowhere : .window; if flock.place == .window { show(true) } }
+    @objc func duckOnWindow() { if flock.place == .window { flock.place = .nowhere } else { show(true); flock.place = .window } }
     @objc func duckOnMenuBar() { flock.place = flock.place == .menuBar ? .nowhere : .menuBar }
     @objc func choose() { model.choose(); show(true) }
     @objc func refreshNow() { model.refresh(isPressed: true) }

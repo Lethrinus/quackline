@@ -91,9 +91,15 @@ Click a repository to list its jobs. Click a job to open it on GitHub.
 ## The duck
 
 It walks, hops and quacks while there is work, and mostly naps when there is none. Click it and see.
-Right-click Quackline in the menu bar to move it: **Duck in the Menu Bar** lets it walk along the top
-of the screen instead, and choosing the ticked place again sends it away. With **Reduce Motion** on
-in System Settings, it stands still.
+
+Double-click it, and the whole line flies up to walk along the menu bar. Double-click it there to call
+it back. Only the duck itself takes your clicks; the ducklings and the space around them let every
+click through to the menus. If the duck stands on something you need, click it once and it steps aside.
+Over a full-screen app there is no menu bar, so a duck you send up there waits until you leave it.
+
+The menu that opens when you right-click Quackline in the menu bar does the same, with **Duck on the
+Window** and **Duck in the Menu Bar**. Choosing the ticked place again sends the duck away. With
+**Reduce Motion** on in System Settings, it stands still, and the window changes at once.
 
 ## Questions
 

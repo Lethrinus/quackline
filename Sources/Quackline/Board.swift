@@ -113,9 +113,10 @@ struct LaneView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(lane.name).font(.system(size: 12, weight: .semibold)).layoutPriority(1)
                     Text(note).font(.system(size: 11)).foregroundStyle(noteStyle).truncationMode(.tail)
+                        .contentTransition(.opacity).animation(model.isShot ? nil : Motion.brief, value: hovered?.id)
                     Spacer(minLength: 4)
                     if let left = lane.clearsIn(now) {
-                        Text("\(left.isAtLeast ? "at least " : "")\(spell(left.minutes.rounded(.up)))").font(.system(size: 12, weight: .medium)).monospacedDigit().layoutPriority(1)
+                        Text("\(left.isAtLeast ? "at least " : "")\(spell(left.minutes.rounded(.up)))").font(.system(size: 12, weight: .medium)).monospacedDigit().contentTransition(.numericText()).layoutPriority(1)
                     }
                 }
                 .lineLimit(1).contentShape(Rectangle())
@@ -129,6 +130,7 @@ struct LaneView: View {
                     ForEach(lane.waiting) { row($0, isRunning: false) }
                 }
                 .padding(.vertical, 3)
+                .transition(.opacity)
             }
         }
     }
@@ -181,7 +183,8 @@ struct IconButton: View {
             Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(isOver ? .primary : .secondary)
                 .frame(width: 22, height: 22).background(.primary.opacity(isOver ? 0.1 : 0), in: Circle()).contentShape(Circle())
         }
-        .buttonStyle(.plain).onHover { model.hoveredButton = $0 ? symbol : nil }.help(label).accessibilityLabel(label)
+        .buttonStyle(.plain).onHover { model.hoveredButton = $0 ? symbol : model.hoveredButton == symbol ? nil : model.hoveredButton }.help(label).accessibilityLabel(label)
+        .animation(Motion.brief, value: isOver)
     }
 }
 
@@ -191,23 +194,33 @@ struct Board: View {
     static let width = 348.0
 
     var body: some View {
-        Group { if model.isMini { mini } else if model.isChoosing { Chooser(model: model) } else { full } }
-            .background { if model.isShot { Color(nsColor: .windowBackgroundColor) } else { Glass() } }
-            .clipShape(RoundedRectangle(cornerRadius: radius))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.primary.opacity(0.12)))
+        // Each at its own size, whatever the window has on its way there. The first line of the small
+        // window and of the large one lie in the same corner, so one turns into the other.
+        ZStack(alignment: .topLeading) {
+            if model.isMini { mini.transition(.opacity) } else if model.isChoosing { Chooser(model: model).fixedSize().transition(.opacity) } else { full.fixedSize().transition(.opacity) }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        .background { if model.isShot { Color(nsColor: .windowBackgroundColor) } else { Glass() } }
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(.primary.opacity(0.12)))
+        .animation(model.isShot || Motion.isStill ? nil : Motion.move, value: model.shape)
     }
 
     var radius: Double { model.isMini ? 17 : 16 }
 
     var mini: some View {
-        Button { model.isMini = false } label: {
+        Button { (model.hoveredButton, model.isMini) = (nil, false) } label: {
             HStack(spacing: 8) {
                 Circle().fill(model.running > 0 ? Color.work : .secondary.opacity(0.5)).frame(width: 7, height: 7)
-                Text(model.summary).font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                    .background { if model.running > 0, !model.isShot { Ripple().allowsHitTesting(false) } }
+                Text(model.summary).font(.system(size: 12, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
             }
-            .fixedSize().padding(.horizontal, 14).frame(height: 34).contentShape(Rectangle())
+            .fixedSize().padding(.horizontal, 14).frame(height: 34)
+            .background(.primary.opacity(model.hoveredButton == "small" ? 0.07 : 0)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityHint("Opens the large window")
+        .onHover { model.hoveredButton = $0 ? "small" : nil }
+        .animation(Motion.brief, value: model.hoveredButton)
     }
 
     var full: some View {
@@ -216,8 +229,8 @@ struct Board: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.summary).font(.system(size: 15, weight: .semibold)).monospacedDigit()
-                    if let ending = model.ending { Text(ending).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary) }
+                    Text(model.summary).font(.system(size: 15, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
+                    if let ending = model.ending { Text(ending).font(.system(size: 11)).monospacedDigit().contentTransition(.numericText()).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 8)
                 IconButton(symbol: "checklist", label: "Choose repositories", model: model) { model.choose() }
@@ -333,6 +346,45 @@ struct Chooser: View {
         }
         .padding(16)
         .frame(width: Board.width)
+    }
+}
+
+/// A ring that spreads from the small window's dot while something runs. Core Animation draws it, so
+/// the app itself does nothing meanwhile.
+struct Ripple: NSViewRepresentable {
+    func makeNSView(context: Context) -> RippleView { RippleView() }
+    func updateNSView(_ view: RippleView, context: Context) {}
+}
+
+final class RippleView: NSView {
+    private let ring = CALayer()
+    override init(frame: NSRect) { super.init(frame: frame); wantsLayer = true; ring.opacity = 0; layer?.addSublayer(ring) }
+    required init?(coder: NSCoder) { nil }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        (ring.frame, ring.cornerRadius) = (bounds, bounds.width / 2)
+        paint()
+    }
+    override func viewDidChangeEffectiveAppearance() { paint() }
+    private func paint() { effectiveAppearance.performAsCurrentDrawingAppearance { ring.backgroundColor = NSColor(.work).cgColor } }
+
+    override func viewDidMoveToWindow() {
+        ring.removeAllAnimations()
+        guard window != nil, !Motion.isStill else { return }
+        let spread = CABasicAnimation(keyPath: "transform.scale")
+        (spread.fromValue, spread.toValue) = (1, 2.6)
+        let fade = CABasicAnimation(keyPath: "opacity")
+        (fade.fromValue, fade.toValue) = (0.55, 0)
+        let one = CAAnimationGroup()
+        one.animations = [spread, fade]
+        for part in [spread, fade] { part.duration = 1.4; part.timingFunction = .init(name: .easeOut) }
+        one.duration = 2.6
+        one.repeatCount = .infinity
+        one.isRemovedOnCompletion = false
+        one.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 30, preferred: 30)
+        ring.add(one, forKey: "spread")
     }
 }
 

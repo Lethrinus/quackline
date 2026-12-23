@@ -57,6 +57,11 @@ import SwiftUI
         return "Done in \(isLate ? "at least" : "about") \(spell(last.minutes.rounded(.up)))"
     }
 
+    /// Whatever moves things about in the window when it changes.
+    var shape: [String] {
+        [isMini, isChoosing].map(String.init) + [openLane ?? "", summary, "\(snapshot?.at.timeIntervalSince1970 ?? 0)", snapshot?.trouble?.text ?? "", filterNote ?? "", typed ?? ""]
+    }
+
     func refresh(isPressed: Bool = false) {
         guard !isLoading else { return }
         isLoading = true

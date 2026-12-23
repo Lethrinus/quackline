@@ -25,6 +25,7 @@ open build/Quackline.app
 | `Sources/Quackline/Snapshot.swift` | The queue: what runs, what waits and why, when it ends |
 | `Sources/Quackline/Model.swift` | What the window shows, and the settings |
 | `Sources/Quackline/Board.swift` | The window |
+| `Sources/Quackline/Glide.swift` | How the window grows and shrinks |
 | `Sources/Quackline/Drawing.swift` | The duck and the ducklings, dot by dot, and the icon |
 | `Sources/Quackline/Flock.swift` | How they move |
 | `Sources/Quackline/App.swift` | The menu bar item, the panel, the menu |
