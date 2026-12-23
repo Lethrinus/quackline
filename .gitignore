@@ -1,0 +1,11 @@
+.build/
+build/
+.DS_Store
+
+# Never in the repository: signing keys and settings of one's own Mac.
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+.env*
+xcuserdata/
