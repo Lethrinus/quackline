@@ -7,7 +7,10 @@ enum Motion {
     private static let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.8), endControlPoint: UnitPoint(x: 0.2, y: 1))
     static let move = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: time)
     static let brief = Animation.easeOut(duration: 0.14)
-    @MainActor static var isStill: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// The person asked for less motion in System Settings.
+    @MainActor static var isStill: Bool { pretended ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// For the tests, which try both.
+    @MainActor static var pretended: Bool?
 
     /// The frame when `part` of the time is over, in whole points, as macOS rounds a window to them.
     /// Each edge is rounded by itself, so that one that stays does not tremble.

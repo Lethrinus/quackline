@@ -2,7 +2,12 @@ import AppKit
 import XCTest
 @testable import Quackline
 
-@MainActor final class FlockTests: XCTestCase {
+@MainActor class FlockTests: XCTestCase {
+    /// The same tests run again below with Reduce Motion on.
+    var isStill: Bool { false }
+    override func setUp() async throws { Motion.pretended = isStill }
+    override func tearDown() async throws { Motion.pretended = nil }
+
     func flock(width: CGFloat, waiting: Int) -> (Flock, NSPanel) {
         _ = NSApplication.shared
         let board = NSPanel(contentRect: NSRect(x: 300, y: 100, width: width, height: 34), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -153,4 +158,8 @@ import XCTest
             }
         }
     }
+}
+
+@MainActor final class StillFlockTests: FlockTests {
+    override var isStill: Bool { true }
 }

@@ -324,15 +324,15 @@ import AppKit
     private func lineUp() {
         guard let duck else { return }
         let isCrowded = ducklings.last.map { abs($0.x - spot(ducklings.count - 1, behind: duck.x)) > 1 } ?? false
-        guard isCrowded || !track.contains(duck.x) else { return }
+        guard isCrowded || everyone.contains(where: { !track.contains($0.x) }) else { return }
         let goal = near(duck.x)
-        if isStill { stand(at: goal) } else if abs(goal - duck.x) > 1 { next(after: walk(to: goal)) }
+        if isStill { stand(at: goal, isLeft: duck.isLeft) } else if abs(goal - duck.x) > 1 { next(after: walk(to: goal)) }
     }
 
     /// There at once, without a walk.
-    private func stand(at goal: CGFloat) {
+    private func stand(at goal: CGFloat, isLeft: Bool) {
         guard let duck else { return }
-        if abs(goal - duck.x) > 1 { for bird in everyone { bird.isLeft = goal < duck.x; bird.rest() } }
+        for bird in everyone { bird.isLeft = isLeft; bird.rest() }
         duck.put(goal)
         for (at, small) in ducklings.enumerated() { small.put(spot(at, behind: goal)) }
     }
@@ -488,7 +488,7 @@ import AppKit
             // Over the menu bar it steps aside: the click may have been for what is under it.
             let aside = $0.place(duck.x + (duck.isLeft ? -90 : 90))
             if $0.isStill {
-                if $0.place == .menuBar { $0.stand(at: aside) }
+                if $0.place == .menuBar { $0.stand(at: aside, isLeft: aside < duck.x) }
                 return $0.next(after: $0.blink())
             }
             $0.next(after: $0.place == .menuBar ? $0.walk(to: aside, pace: 110) : $0.cheer())

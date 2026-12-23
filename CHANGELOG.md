@@ -3,6 +3,7 @@
 ## 0.2.1
 
 - Builds with Xcode 16 again, and so with Homebrew on a Mac that has it.
+- With Reduce Motion on, the ducklings stay on the window when it turns small.
 
 ## 0.2.0
 
