@@ -30,6 +30,7 @@ open build/Quackline.app
 | `Sources/Quackline/App.swift` | The menu bar item, the panel, the menu |
 | `Sources/Quackline/Shot.swift` | Drawing the window to a file |
 | `Tests/QuacklineTests/fake-gh.sh` | A pretend `gh` |
+| `Formula/quackline.rb` | What `brew install` does |
 
 ## Change what it looks like
 
