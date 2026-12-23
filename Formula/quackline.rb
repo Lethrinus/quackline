@@ -1,8 +1,8 @@
 class Quackline < Formula
   desc "Shows your GitHub Actions queue in a small Mac window, with a duck on top"
   homepage "https://github.com/Lethrinus/quackline"
-  url "https://github.com/Lethrinus/quackline/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "994fefb1071eca7fa4d55e39ac28ce85839d6a9d6ee538ccf7f67c837cbfdaa4"
+  url "https://github.com/Lethrinus/quackline/archive/refs/tags/v0.2.0.tar.gz"
+  sha256 "9cd552f0bbd9e810f9345d4546d1683c9b870469148ed4f7919a87c477427bcc"
   license "MIT"
 
   depends_on "gh"
