@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Builds with Xcode 16 again, and so with Homebrew on a Mac that has it.
+
 ## 0.2.0
 
 - Double-click the duck to send it up to the menu bar, and again to call it back. The whole line flies.

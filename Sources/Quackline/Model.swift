@@ -58,8 +58,15 @@ import SwiftUI
     }
 
     /// Whatever moves things about in the window when it changes.
-    var shape: [String] {
-        [isMini, isChoosing].map(String.init) + [openLane ?? "", summary, "\(snapshot?.at.timeIntervalSince1970 ?? 0)", snapshot?.trouble?.text ?? "", filterNote ?? "", typed ?? ""]
+    struct Shape: Equatable {
+        var isMini, isChoosing: Bool
+        var openLane, trouble, filterNote, typed: String?
+        var summary: String
+        var at: Date?
+    }
+
+    var shape: Shape {
+        Shape(isMini: isMini, isChoosing: isChoosing, openLane: openLane, trouble: snapshot?.trouble?.text, filterNote: filterNote, typed: typed, summary: summary, at: snapshot?.at)
     }
 
     func refresh(isPressed: Bool = false) {
