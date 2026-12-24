@@ -53,3 +53,8 @@ only as large as the way. The app itself wakes only every few seconds, to choose
 SwiftUI knows at once how large the window's new content will be. `Glide.swift` then takes the window
 there one picture of the display at a time, on the same curve that SwiftUI moves the content on, and
 the birds' window follows each step, so that the duck rides along.
+
+`Spot.swift` keeps where the person left the window: the display, by an identity that survives
+unplugging, and how far the window's corner is from that display's. Only a move by the person counts.
+macOS says when displays are about to change; what moves then is its doing, and a second after the last
+change the window goes back to its display if that is there.

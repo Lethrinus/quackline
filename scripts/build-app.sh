@@ -7,7 +7,7 @@
 #                                           signed, checked by Apple, zipped for a release
 set -e
 cd "${0:A:h}/.."
-version=0.2.1
+version=0.3.0
 build=(swift build -c release "$@")
 [[ -z $NATIVE && $(xcode-select -p) == *.app/* ]] && build+=(--arch arm64 --arch x86_64)
 $build

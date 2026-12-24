@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- With two displays, the window stays on the one you leave it on, also after a restart. When that
+  display is unplugged it waits on the main one, and goes back when the display returns.
+- "Move to the Other Display" in the menu.
+
 ## 0.2.1
 
 - Builds with Xcode 16 again, and so with Homebrew on a Mac that has it.

@@ -88,6 +88,13 @@ list button in the window. For a public repository that is not yours, type its `
 
 Click a repository to list its jobs. Click a job to open it on GitHub.
 
+## Two displays
+
+Drag the window to the other display, or right-click Quackline in the menu bar and choose **Move to the
+Other Display**. It stays there, also after a restart. When you unplug that display the window waits on
+the main one, and it goes back when you plug the display in again. A duck in the menu bar always walks
+on the main display.
+
 ## The duck
 
 It walks, hops and quacks while there is work, and mostly naps when there is none. Click it and see.

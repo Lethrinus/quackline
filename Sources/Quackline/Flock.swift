@@ -198,6 +198,14 @@ import AppKit
     init(board: NSPanel) {
         self.board = board
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.settle() } }
+        // A window that is moved while it is hidden: a moment after it shows, macOS takes the duck's
+        // along once more. Not while the person drags it, when both are on their way together.
+        NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: nil, queue: nil) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, let moved = note.object as? NSWindow, moved === self.stage, self.place == .window, NSEvent.pressedMouseButtons == 0 else { return }
+                self.follow()
+            }
+        }
     }
 
     static let edge: CGFloat = 27, gap: CGFloat = 10.5, lead: CGFloat = 14
@@ -250,8 +258,8 @@ import AppKit
     private struct Landing { var x: CGFloat, isLeft: Bool, line: Int }
 
     /// Builds the stage anew for the chosen place, or takes it away.
-    func settle() { settle(nil) }
-    private func settle(_ landing: Landing?) {
+    func settle(isUnseen: Bool = false) { settle(nil, isUnseen: isUnseen) }
+    private func settle(_ landing: Landing?, isUnseen: Bool = false) {
         coming?.cancel()
         for old in [stage, nest, sky].compactMap({ $0 }) {
             old.parent?.removeChildWindow(old)
@@ -263,6 +271,7 @@ import AppKit
         // Never set ignoresMouseEvents to false: that would catch the clicks on the clear parts too.
         let view = Pond { [weak self] in self?.clicked($0) }
         let window = panel(view)
+        if isUnseen { window.alphaValue = 0 }
         stage = window
         dot = place == .menuBar ? menuBar()?.dot ?? 1 : 2
         grounds = [CALayer(), CALayer()]
