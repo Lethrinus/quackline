@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- While the window is open and kept on top, the menu bar shows only the duck, without the numbers that the
+  window shows already. A full menu bar makes macOS draw the items of other apps on top of each other.
+
 ## 0.3.0
 
 - With two displays, the window stays on the one you leave it on, also after a restart. When that

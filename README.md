@@ -25,7 +25,8 @@ A duck walks along the top. Every waiting job is a duckling in its line.
 - Puts every repository's jobs on one time line: how long they have run, and how long they usually take.
 - Works out the queue of your self-hosted runners, one job after another on each, and says when it will be empty.
 - Says why a job is stuck: its runner is offline, it needs an approval, or it waits for the run before it.
-- Stays on top of your other windows, shrinks to one line, or lives only in the menu bar.
+- Stays on top of your other windows, shrinks to one line, or lives only in the menu bar. The numbers move
+  there when you close the window; while it is open the menu bar shows just the duck, to save room.
 - Collects nothing: no account, no server, no analytics.
 
 <picture>

@@ -112,4 +112,15 @@ final class QuacklineTests: XCTestCase {
         let none = await GitHub(tool: nil).get("x", etag: nil)
         XCTAssertEqual(none.trouble, .noTool)
     }
+
+    @MainActor func testTheMenuBarCountsOnlyWhatTheWindowDoesNotShow() {
+        func counts(_ running: Int, _ waiting: Int, isShown: Bool, isPinned: Bool = true) -> [Int] {
+            App.counts(running: running, waiting: waiting, isShown: isShown, isPinned: isPinned).map(\.count)
+        }
+        XCTAssertEqual(counts(1, 3, isShown: true), [])
+        XCTAssertEqual(counts(1, 3, isShown: false), [1, 3])
+        XCTAssertEqual(counts(0, 3, isShown: false), [3])
+        XCTAssertEqual(counts(0, 0, isShown: false), [])
+        XCTAssertEqual(counts(1, 3, isShown: true, isPinned: false), [1, 3], "it may be behind other windows")
+    }
 }

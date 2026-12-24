@@ -123,6 +123,19 @@ final class BoardPanel: NSPanel {
 
     func changed() {
         panel.level = model.isPinned ? .statusBar : .normal
+        drawItem()
+        flock.count(running: model.running, waiting: model.waiting)
+        fit()
+    }
+
+    /// The numbers stand in the menu bar only while the window does not show them. Room is short there:
+    /// when it runs out, macOS draws the items of other apps on top of each other.
+    static func counts(running: Int, waiting: Int, isShown: Bool, isPinned: Bool) -> [(symbol: String, count: Int)] {
+        // Not kept on top, the window may be behind others.
+        isShown && isPinned ? [] : [("play.fill", running), ("hourglass", waiting)].filter { $0.1 > 0 }
+    }
+
+    func drawItem() {
         let line = NSMutableAttributedString()
         func add(_ symbol: String, _ text: String) {
             let mark = NSTextAttachment()
@@ -130,17 +143,14 @@ final class BoardPanel: NSPanel {
             line.append(NSAttributedString(attachment: mark))
             line.append(NSAttributedString(string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]))
         }
-        if model.running > 0 { add("play.fill", " \(model.running)") }
-        if model.waiting > 0 {
+        for (symbol, count) in App.counts(running: model.running, waiting: model.waiting, isShown: isShown, isPinned: model.isPinned) {
             if line.length > 0 { line.append(NSAttributedString(string: "  ")) }
-            add("hourglass", " \(model.waiting)")
+            add(symbol, " \(count)")
         }
         item.button?.image = line.length == 0 ? mark : nil
         item.button?.attributedTitle = line
         item.button?.toolTip = model.summary
         item.button?.setAccessibilityLabel("Quackline: \(model.summary)")
-        flock.count(running: model.running, waiting: model.waiting)
-        fit()
     }
 
     /// Follows the drawing's size, smoothly; the corner nearest the screen's edge stays where it is.
@@ -212,6 +222,7 @@ final class BoardPanel: NSPanel {
     func show(_ isShown: Bool) {
         UserDefaults.standard.set(isShown, forKey: "isShown")
         (self.isShown, model.now) = (isShown, Date())
+        drawItem()
         guard isShown else {
             fade(to: 0) { [weak self] in
                 guard let self, !self.isShown else { return }
